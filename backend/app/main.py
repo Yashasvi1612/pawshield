@@ -40,10 +40,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     # Explicit CORS origins only (no wildcard shortcut in dev/prod).
     app.add_middleware(
         CORSMiddleware,
-        allow_origins=resolved_settings.CORS_ALLOW_ORIGINS,
+        allow_origins=["https://pawshield.amplify.app", "http://localhost:5173"],
         allow_credentials=False,
         allow_methods=["GET", "POST", "PATCH", "OPTIONS"],
-        allow_headers=["Authorization", "Content-Type", "X-Request-ID"],
+        allow_headers=["*"],
         expose_headers=["X-Request-ID"],
     )
 
@@ -52,6 +52,18 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         request: Request,
         call_next: Callable[[Request], Awaitable[Response]],
     ) -> Response:
+        origin = request.headers.get("origin") or request.headers.get("Origin")
+        if request.method == "OPTIONS" and origin in {"https://pawshield.amplify.app", "http://localhost:5173"}:
+            return Response(
+                status_code=200,
+                headers={
+                    "Access-Control-Allow-Origin": origin,
+                    "Access-Control-Allow-Methods": "GET, POST, PATCH, PUT, DELETE, OPTIONS",
+                    "Access-Control-Allow-Headers": "Authorization, Content-Type, X-Request-ID",
+                    "Access-Control-Expose-Headers": "X-Request-ID",
+                    "Access-Control-Max-Age": "300",
+                },
+            )
         req_id = request.headers.get("X-Request-ID") or str(uuid.uuid4())
         token = request_id_ctx.set(req_id)
         start = time.perf_counter()
