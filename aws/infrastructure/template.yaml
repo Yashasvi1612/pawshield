@@ -503,12 +503,6 @@ Resources:
       DefaultRouteSettings:
         ThrottlingBurstLimit: 50
         ThrottlingRateLimit: 25
-      CorsConfiguration:
-        AllowOrigins: !Ref AllowedCorsOrigins
-        AllowMethods: [GET, POST, PATCH, OPTIONS]
-        AllowHeaders: [Authorization, Content-Type, X-Request-ID]
-        ExposeHeaders: [X-Request-ID]
-        AllowCredentials: false
       AccessLogSettings:
         DestinationArn: !GetAtt HttpApiAccessLogGroup.Arn
         Format: '{"requestId":"$context.requestId","ip":"$context.identity.sourceIp","method":"$context.httpMethod","path":"$context.path","status":"$context.status","latencyMs":"$context.integrationLatency"}'
@@ -524,6 +518,13 @@ Resources:
     Properties:
       ApiId: !Ref PawShieldHttpApi
       RouteKey: '$default'
+      Target: !Sub 'integrations/${BackendApiIntegration}'
+
+  BackendApiOptionsRoute:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref PawShieldHttpApi
+      RouteKey: 'OPTIONS /{proxy+}'
       Target: !Sub 'integrations/${BackendApiIntegration}'
 
   BackendApiIntegration:
